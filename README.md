@@ -1,5 +1,7 @@
 # 🎯 CareerBridge AI — Resume Matching & Skill Gap Analysis System
 
+![Lint](https://github.com/PrishaMetangale/careerbridge-ai/actions/workflows/ci.yml/badge.svg)
+
 ## The Business Problem
 
 Hiring teams spend thousands of hours manually screening resumes — and still miss strong candidates. At the same time, job seekers apply to roles they're underqualified for without knowing exactly what's holding them back. The result: wasted time on both sides, high rejection rates, and no actionable feedback for candidates.
@@ -43,8 +45,6 @@ careerbridge-ai/
 ├── pipelines/
 │   ├── scraper.py                ← HuggingFace resume dataset downloader
 │   └── skill_extraction.py      ← Batch skill extraction pipeline
-├── data/
-│   └── sample_resumes/           ← Test resumes for demo
 └── requirements.txt
 ```
 
@@ -73,7 +73,7 @@ careerbridge-ai/
 
 ### 1. Clone the repo
 ```bash
-git clone https://github.com/YOUR_USERNAME/careerbridge-ai.git
+git clone https://github.com/PrishaMetangale/careerbridge-ai.git
 cd careerbridge-ai
 ```
 

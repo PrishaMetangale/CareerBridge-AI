@@ -12,7 +12,7 @@ Hiring teams spend thousands of hours manually screening resumes — and still m
 
 ## What I Built
 
-A production-grade resume intelligence system with a Streamlit web app that:
+A working resume intelligence system with a Streamlit web app that:
 
 1. **Parses** resumes (PDF, DOCX, TXT) and extracts 134 skills using regex + alias mapping
 2. **Scores** each resume against 9 tech roles using a 6-signal ensemble (XGBoost + SBERT + Claude LLM + 3 custom signals)
@@ -27,7 +27,6 @@ A production-grade resume intelligence system with a Streamlit web app that:
 
 - **68.67% classification accuracy** on 517 unseen real resumes across 9 tech roles
 - **6-signal ensemble** outperforms single-model approaches by combining semantic, keyword, experiential, and LLM signals
-- Saves a recruiter **~3–4 hours per hiring cycle** by automating first-pass resume screening
 - Gives candidates a **specific, actionable learning path** instead of a generic rejection
 
 ---

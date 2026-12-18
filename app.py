@@ -1,6 +1,3 @@
-# app.py - CareerBridge AI
-# main streamlit app with 5 tabs
-
 import os, json
 import streamlit as st
 import requests
@@ -60,7 +57,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# stop if any API key is missing
 for k, v in {"ANTHROPIC_API_KEY": ANTHROPIC_KEY,
              "ADZUNA_ID": ADZUNA_ID,
              "ADZUNA_KEY": ADZUNA_KEY}.items():
@@ -68,7 +64,6 @@ for k, v in {"ANTHROPIC_API_KEY": ANTHROPIC_KEY,
         st.error(f"Missing environment variable: {k}")
         st.stop()
 
-# ── Cached functions ──────────────────────────────────────────────────────────
 
 @st.cache_resource
 def load_sbert():
@@ -109,7 +104,6 @@ def get_video(query):
             title = v.get("snippet", {}).get("title", "")
             if vid and title:
                 return vid, title
-        # if no items returned at all
         print(f"YouTube returned {len(items)} items for: {query}")
     except Exception:
         pass
@@ -135,7 +129,6 @@ def get_prep(skill, role):
     except Exception:
         return None
 
-# ── Helper functions ──────────────────────────────────────────────────────────
 
 def show_prep(text):
     if not text:
@@ -156,10 +149,10 @@ def show_prep(text):
                 f'{em} {line}</div>', unsafe_allow_html=True)
         elif line == "STUDY":
             section = "STUDY"
-            st.markdown("**📚 Study This Week**")
+            st.markdown("**Study this week**")
         elif line == "MISTAKE":
             section = "MISTAKE"
-            st.markdown("**⚠️ Common Mistake**")
+            st.markdown("**Common mistake**")
         elif section in ("EASY", "MEDIUM", "HARD") and "|" in line:
             q, hint = line.split("|", 1)
             st.markdown(f"**{q.strip()}**")
@@ -179,9 +172,8 @@ def get_badge(score):
     else:
         return "🔴", "Partial Match", "#1a0000", "#5c1e1e", "#fca5a5"
 
-# ── App layout ────────────────────────────────────────────────────────────────
 
-st.title("🎯 CareerBridge AI")
+st.title("CareerBridge AI")
 st.caption("Upload your resume · match against live job postings · close your skill gaps.")
 st.divider()
 
@@ -194,15 +186,13 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "Analysis", "Before vs After", "Interview Prep", "Jobs", "Model"
 ])
 
-# ── TAB 1: Analysis ───────────────────────────────────────────────────────────
 with tab1:
     uploaded = st.file_uploader("Upload your resume", type=["pdf", "docx", "txt"])
 
     if uploaded:
         try:
-            with st.spinner("Analysing your resume — please wait..."):
+            with st.spinner("Analysing resume..."):
 
-                # step 1: read and extract
                 text   = read_resume(uploaded, uploaded.name)
                 if not text.strip():
                     st.error("Could not extract text."); st.stop()
@@ -210,31 +200,25 @@ with tab1:
                 if not skills:
                     st.warning("No skills found."); st.stop()
 
-                # step 2: run 6-signal match
                 best, blended, breakdown, yrs = match_resume(
                     text, skills, sbert, live, ANTHROPIC_KEY)
 
-                # step 3: compute gaps and claude reason
                 s_gap, l_gap = compute_gap(skills, best, live)
                 all_gaps     = list(dict.fromkeys(s_gap + l_gap))
                 _, reason    = sig_claude(text, best, ANTHROPIC_KEY)
 
-                # step 4: pre-generate all interview questions
                 prep_data = {}
                 for skill in all_gaps:
                     prep_data[skill] = get_prep(skill, best)
 
-                # step 5: pre-fetch YouTube courses
                 course_data = {}
                 for skill in all_gaps:
                     course_data[skill] = get_video(f"{skill} full course tutorial")
 
-            # clear any old cached data before saving new results
             for key in list(st.session_state.keys()):
                 if key.startswith("open_") or key == "courses":
                     del st.session_state[key]
 
-            # save everything to session state
             st.session_state["text"]      = text
             st.session_state["skills"]    = skills
             st.session_state["best"]      = best
@@ -263,15 +247,12 @@ with tab1:
                            ROLES, index=ROLES.index(best))
         st.session_state["sel"] = sel
 
-        # cache gap per role so compute_gap doesnt rerun on every click
-        # cache gap per role so compute_gap doesnt rerun on every click
         gap_key = f"gap_{sel}"
         if gap_key not in st.session_state:
             s_gap, l_gap = compute_gap(skills, sel, live)
             st.session_state[gap_key] = list(dict.fromkeys(s_gap + l_gap))
         gap = st.session_state[gap_key]
 
-        # regenerate prep and courses for this role if not cached
         prep_key    = f"prep_{sel}"
         courses_key = f"courses_{sel}"
         if prep_key not in st.session_state:
@@ -296,7 +277,7 @@ with tab1:
             st.markdown('<div class="section-heading">Top 5 Job Matches</div>',
                         unsafe_allow_html=True)
             for role, score in sorted(blended.items(), key=lambda x: -x[1])[:5]:
-                sfx = " ⚠️" if role in LOW_DATA else ""
+                sfx = " (low data)" if role in LOW_DATA else ""
                 st.markdown(
                     f'<p style="margin:12px 0 4px;font-weight:600;'
                     f'font-size:0.9rem;color:#e5e7eb;">'
@@ -324,9 +305,8 @@ with tab1:
                 f'{em} {label}</div>', unsafe_allow_html=True)
 
             if sel in LOW_DATA:
-                st.warning(f"⚠️ Limited training data for **{sel}**.")
+                st.warning(f"Limited training data for **{sel}**.")
 
-            # skill gaps
             if gap:
                 st.markdown('<div class="section-heading">Skill Gaps</div>',
                             unsafe_allow_html=True)
@@ -347,10 +327,9 @@ with tab1:
                 st.markdown(
                     '<div style="background:#0d2818;border:1px solid #1e5c38;'
                     'border-radius:12px;padding:14px 20px;color:#86efac;'
-                    'font-weight:600;">✅ No skill gaps!</div>',
+                    'font-weight:600;">No skill gaps!</div>',
                     unsafe_allow_html=True)
 
-            # score breakdown
             s1 = breakdown["skill"][sel]
             s2 = breakdown["sbert"][sel]
             s3 = breakdown["exp"][sel]
@@ -376,7 +355,6 @@ with tab1:
             if reason:
                 st.caption(reason)
 
-# ── TAB 2: Before vs After ────────────────────────────────────────────────────
 with tab2:
     if "blended" not in st.session_state:
         st.info("Upload your resume in the Analysis tab first.")
@@ -386,13 +364,12 @@ with tab2:
               st.session_state.get("gap", []))
         cur = st.session_state["blended"][sel]
 
-        st.subheader(f"Score Projection — {sel}")
+        st.subheader(f"Score projection: {sel}")
         st.caption("See how much your score improves if you learn all gap skills.")
 
         if not gap:
-            st.success("No skill gaps — already at maximum score!")
+            st.success("No skill gaps, already at max score")
         else:
-            # cache simulation so it doesnt rerun on every interaction
             sim_key = f"sim_{sel}"
             if sim_key not in st.session_state:
                 with st.spinner("Simulating projected score..."):
@@ -413,11 +390,10 @@ with tab2:
             for skill in gap:
                 st.markdown(f"- `{skill}`")
             st.info(
-                "💡 This is the theoretical maximum. Real improvement also "
+                "This is the theoretical maximum. Real improvement also "
                 "depends on demonstrating these skills with action verbs "
                 "and measurable results.")
 
-# ── TAB 3: Interview Prep ─────────────────────────────────────────────────────
 with tab3:
     if "prep" not in st.session_state:
         st.info("Upload your resume in the Analysis tab first.")
@@ -428,7 +404,7 @@ with tab3:
         sel     = st.session_state.get("sel", st.session_state["best"])
 
         if not gap:
-            st.success("No skill gaps — you are ready to apply!")
+            st.success("No skill gaps, good to apply")
         else:
             st.info(f"**{len(gap)} skill gap(s)** detected for **{sel}**")
             c1, c2 = st.columns(2, gap="large")
@@ -440,7 +416,6 @@ with tab3:
                     if open_key not in st.session_state:
                         st.session_state[open_key] = False
 
-                    # skill box with arrow button
                     arrow = "∧" if st.session_state[open_key] else "∨"
                     col_a, col_b = st.columns([6, 1])
                     with col_a:
@@ -456,7 +431,6 @@ with tab3:
                         if st.button(arrow, key=f"btn_{skill}"):
                             st.session_state[open_key] = not st.session_state[open_key]
 
-                    # show questions if open - already pre-generated, instant
                     if st.session_state[open_key]:
                         show_prep(prep.get(skill))
                     st.markdown(" ")
@@ -472,13 +446,12 @@ with tab3:
                     else:
                         st.caption(f"No course found for {skill.title()}")
 
-# ── TAB 4: Jobs ───────────────────────────────────────────────────────────────
 with tab4:
     if "best" not in st.session_state:
         st.info("Upload your resume in the Analysis tab first.")
     else:
         sel = st.session_state.get("sel", st.session_state["best"])
-        st.subheader(f"Live {sel} Listings — {country_name}")
+        st.subheader(f"Live {sel} listings ({country_name})")
         st.caption(
             "Apply to these opportunities.")
         with st.spinner("Fetching listings..."):
@@ -490,21 +463,20 @@ with tab4:
                 loc     = job.get("location", {}).get("display_name", "N/A")
                 desc    = job.get("description", "")[:150]
                 url     = job.get("redirect_url", "#")
-                st.markdown(f"**{title}** — {company}")
-                st.write(f"📍 {loc}")
+                st.markdown(f"**{title}** - {company}")
+                st.write(loc)
                 st.write(f"{desc}…")
                 st.markdown(f"[View & Apply]({url})")
                 st.markdown("---")
         else:
             st.warning("No listings found. Try a different country.")
 
-# ── TAB 5: Model ──────────────────────────────────────────────────────────────
 with tab5:
     st.subheader("Model Evaluation & Accuracy Metrics")
 
     ft = os.path.exists(SBERT_FINETUNED)
     if ft:
-        st.success("✅ Fine-tuned SBERT active")
+        st.success("Fine-tuned SBERT active")
     else:
         st.warning("Base SBERT in use. Run finetune_sbert.py.")
 
@@ -519,10 +491,10 @@ with tab5:
         c3.metric("XGBoost Test Accuracy",
                   f"{cv.get('xgb_test_acc', 0):.1f}%")
         c4.metric("Training Samples (real only)",
-                  str(cv.get("n_real_train", "—")))
+                  str(cv.get("n_real_train", "-")))
         st.caption(
             f"Evaluated on {cv.get('n_test','?')} held-out real resumes. "
-            f"Synthetic: {', '.join(cv.get('synthetic_roles',[]))} (⚠️)")
+            f"Synthetic: {', '.join(cv.get('synthetic_roles',[]))} )")
 
         if "per_class" in cv:
             st.divider()
@@ -553,4 +525,4 @@ with tab5:
                  caption="XGBoost Confusion Matrix")
     if os.path.exists("shap_bar.png"):
         st.image("shap_bar.png",
-                 caption="SHAP Feature Importance — Top 20 Skills")
+                 caption="SHAP feature importance, top 20 skills")

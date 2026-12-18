@@ -7,19 +7,17 @@ from torch.utils.data import DataLoader
 from sentence_transformers import SentenceTransformer, InputExample, losses, evaluation
 from skills_config import JOBS, JOB_DESCRIPTIONS, HF_TO_APP
 
-# Force CPU — MPS runs out of memory on this task
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 os.environ["CUDA_VISIBLE_DEVICES"]        = ""
 
 SBERT_MODEL     = "all-MiniLM-L6-v2"
 SBERT_FINETUNED = "sbert_finetuned"
 EPOCHS          = 2
-BATCH_SIZE      = 16      # small batch — avoids OOM
-MAX_PER_ROLE    = 20      # 20 resumes per role is plenty
+BATCH_SIZE      = 16
+MAX_PER_ROLE    = 20
 
 random.seed(42)
 
-# ── Step 1: Load resumes ──────────────────────────────────────────────────────
 print("Loading resumes...")
 
 manifest   = json.load(open("resume_manifest.json"))
@@ -39,7 +37,6 @@ for entry in manifest:
 for role in role_texts:
     print(f"  {role}: using {min(len(role_texts[role]), MAX_PER_ROLE)}")
 
-# ── Step 2: Build pairs ───────────────────────────────────────────────────────
 print("Building training pairs...")
 
 all_roles      = list(JOBS.keys())
@@ -53,13 +50,10 @@ for role in all_roles:
         texts = random.sample(texts, MAX_PER_ROLE)
 
     for resume in texts:
-        # positive
         train_examples.append(InputExample(texts=[resume, job_desc], label=1.0))
-        # negative
         neg_role = random.choice([r for r in all_roles if r != role])
         train_examples.append(InputExample(texts=[resume, JOB_DESCRIPTIONS[neg_role]], label=0.0))
 
-# job description boundary pairs
 for role_a in all_roles:
     for role_b in all_roles:
         label = 1.0 if role_a == role_b else 0.0
@@ -69,14 +63,12 @@ for role_a in all_roles:
 
 print(f"Total pairs: {len(train_examples)}")
 
-# ── Step 3: Split ─────────────────────────────────────────────────────────────
 random.shuffle(train_examples)
 split      = int(len(train_examples) * 0.9)
 train_data = train_examples[:split]
 val_data   = train_examples[split:]
 print(f"Train: {len(train_data)}  Val: {len(val_data)}")
 
-# ── Step 4: Evaluator ─────────────────────────────────────────────────────────
 evaluator = evaluation.EmbeddingSimilarityEvaluator(
     [e.texts[0] for e in val_data],
     [e.texts[1] for e in val_data],
@@ -84,7 +76,6 @@ evaluator = evaluation.EmbeddingSimilarityEvaluator(
     name="val",
 )
 
-# ── Step 5: Train on CPU ──────────────────────────────────────────────────────
 print("Loading model (CPU mode)...")
 model    = SentenceTransformer(SBERT_MODEL, device="cpu")
 train_dl = DataLoader(train_data, shuffle=True, batch_size=BATCH_SIZE)

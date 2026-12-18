@@ -1,4 +1,3 @@
-# scraper.py — download resumes from HuggingFace
 import os,hashlib, json, logging
 from datasets import load_dataset
 from dotenv import load_dotenv
@@ -22,7 +21,6 @@ def is_resume(text):
     return sum(1 for k in RESUME_KEYS if k in t) >= 4 and len(text) > 300
 
 
-# HuggingFace
 logging.info("Collecting from HuggingFace...")
 dataset = load_dataset("ahmedheakl/resume-atlas", split="train")
 for row in dataset:
@@ -36,7 +34,6 @@ for row in dataset:
         resumes.append({"text": text, "source": "huggingface",
                         "hf_category": row["Category"], "file": fname})
 
-#  Save 
 manifest = []
 for entry in resumes:
     path = os.path.join("resumes_clean", entry["file"])

@@ -1,5 +1,3 @@
-# skill_extraction.py — extract skills from every resume and save to JSON
-
 import os, json, logging
 from skills_config import extract_skills
 

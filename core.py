@@ -14,7 +14,6 @@ from careerbridge_config import (
 log   = logging.getLogger(__name__)
 ROLES = list(JOBS.keys())
 
-# ── Resume reader ─────────────────────────────────────────────────────────────
 
 def read_resume(file_obj, filename):
     raw = file_obj.read()
@@ -31,7 +30,6 @@ def read_resume(file_obj, filename):
                 pages.append(t)
     return " ".join(pages)
 
-# ── Live Adzuna descriptions ──────────────────────────────────────────────────
 
 def fetch_live_description(role, aid, akey, country="gb"):
     try:
@@ -51,7 +49,6 @@ def fetch_live_description(role, aid, akey, country="gb"):
 def get_live_descriptions(aid, akey, country="gb"):
     return {r: fetch_live_description(r, aid, akey, country) for r in ROLES}
 
-# ── Six signals ───────────────────────────────────────────────────────────────
 
 def sig_skill(skill_set, role):
     req = JOBS[role]
@@ -63,8 +60,6 @@ def sig_sbert(text, model, live):
     return {r: float(np.clip(sims[i], 0, 1)) for i, r in enumerate(ROLES)}
 
 def sig_exp(text, skill_set):
-    # TODO: improve window size - 400 chars works but could be smarter
-    # tried 200 chars first but it missed too many matches
     apat = re.compile(r'\b(' + '|'.join(re.escape(v) for v in ACTION_VERBS) + r')\b', re.I)
     apos = [m.start() for m in apat.finditer(text)]
     scores = {}
@@ -120,8 +115,6 @@ def sig_years(text):
     intervals = sorted(
         [(s, e) for m in pat.finditer(text)
          for s, e in [(parse(m.group(1)), parse(m.group(2)))]
-         # max 10 years per interval - filters out project data ranges like "2010 to 2022"
-         # min 1 month - filters out same-month ranges
          if s and e and e > s and 1 <= (e.year-s.year)*12+(e.month-s.month) <= 120],
         key=lambda x: x[0]
     )
@@ -136,8 +129,6 @@ def sig_years(text):
     return round(total, 1), round(min(total / YEARS_CAP, 1.0), 4)
 
 def sig_claude(text, role, api_key):
-    # using Claude as a judge - gives a holistic score that pure ML cant capture
-    # only runs for top 3 roles to save API calls
     try:
         msg = anthropic.Anthropic(api_key=api_key).messages.create(
             model=CLAUDE_MODEL, max_tokens=120,
@@ -150,11 +141,8 @@ def sig_claude(text, role, api_key):
     except Exception:
         return 0.5, ""
 
-# ── Main match ────────────────────────────────────────────────────────────────
 
 def match_resume(text, skills, sbert_model, live, api_key):
-    # main function - runs all 6 signals and blends them
-    # weights were tuned by testing on multiple resumes and checking if results made sense
     skill_set = set(skills)
     s1 = {r: sig_skill(skill_set, r) for r in ROLES}
     s2 = sig_sbert(text, sbert_model, live)
@@ -175,7 +163,6 @@ def match_resume(text, skills, sbert_model, live, api_key):
     return best, blended, {"skill":s1,"sbert":s2,"exp":s3,"xgb":s4,
                            "years":s5,"claude":s6,"xgb_ok":xgb_ok}, total_years
 
-# ── Simulation & gap ──────────────────────────────────────────────────────────
 
 def simulate_after_learning(text, skills, role, gap, sbert_model, live, api_key):
     _, blended, _, _ = match_resume(text, list(set(skills)|set(gap)), sbert_model, live, api_key)
@@ -185,8 +172,6 @@ def compute_gap(skills, role, live):
     skill_set  = set(skills)
     static_gap = [s for s in JOBS[role] if s not in skill_set]
     live_skills = set(extract_skills(live.get(role,""), infer_implied=False))
-    # Only show live gaps that appear in at least 2 roles' skill definitions
-    # This removes role-irrelevant noise (e.g. "accessibility" in a Data Analyst posting)
     skill_freq  = {s: sum(1 for r in ROLES if s in JOBS[r]) for s in live_skills}
     live_gap = sorted(s for s in (live_skills - skill_set - set(JOBS[role]))
                       if skill_freq.get(s, 0) >= 2)

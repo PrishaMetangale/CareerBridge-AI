@@ -1,11 +1,8 @@
-# careerbridge_config.py
-
 CLAUDE_MODEL            = "claude-sonnet-4-20250514"
 SBERT_MODEL             = "all-MiniLM-L6-v2"
 SBERT_FINETUNED         = "sbert_finetuned"
-ADZUNA_RESULTS_PER_ROLE = 5   # live postings fetched per role for matching
+ADZUNA_RESULTS_PER_ROLE = 5
 
-# Weights must sum to 1.0
 W_SKILL  = 0.30
 W_SBERT  = 0.20
 W_EXP    = 0.10

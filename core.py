@@ -50,6 +50,7 @@ def get_live_descriptions(aid, akey, country="gb"):
     return {r: fetch_live_description(r, aid, akey, country) for r in ROLES}
 
 
+# TODO weights are hand picked rn, should tune them
 def sig_skill(skill_set, role):
     req = JOBS[role]
     return len([s for s in req if s in skill_set]) / len(req) if req else 0.0

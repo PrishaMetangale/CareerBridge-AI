@@ -2,9 +2,9 @@
 
 ![Lint](https://github.com/PrishaMetangale/careerbridge-ai/actions/workflows/ci.yml/badge.svg)
 
-Streamlit app that scores a resume against 9 tech roles, shows which skills are missing compared to live job posts, and makes interview questions for each missing skill.
+Streamlit app that scores a resume against 9 tech roles, shows wich skills are missing compared to live job posts, and makes interview questions for each missing skill.
 
-## How the score works
+## how the score works
 
 Each resume gets 6 scores and they're combined with fixed weights (in `config.py`):
 
@@ -19,19 +19,19 @@ Each resume gets 6 scores and they're combined with fixed weights (in `config.py
 
 Skills are pulled out with regex + an alias list (134 skills).
 
-## Results
+## results
 
 XGBoost gets 68.67% on 517 held out real resumes (9 classes). CV is on real resumes only. Two roles (ML Engineer, Cloud Engineer) had very few real resumes so I added synthetic ones for training only, they're flagged in the app and never used for testing.
 
 Confusion matrix and per-class F1 are in the Model tab.
 
-## Other stuff in the app
+## other stuff in the app
 
 - score projection: how much the score goes up if you learn each missing skill
 - interview questions (easy / medium / hard) for every gap, from the Claude API
 - YouTube course links for each gap skill
 
-## Run
+## run
 
 ```bash
 pip install -r requirements.txt
